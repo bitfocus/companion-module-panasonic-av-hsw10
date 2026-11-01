@@ -150,7 +150,7 @@ export default class AvHsw10 extends InstanceBase<ModuleTypes> {
 	#onMessage(message: ParsedMessage): void {
 		switch (message.type) {
 			case 'busSource':
-				this.logger.console(`Message type: ${message.command}. Bus ${message.bus}, source ${message.source}`)
+				this.logger.debug(`Message type: ${message.command}. Bus ${message.bus}, source ${message.source}`)
 				if (this.state.setBusSource(message.bus, message.source)) this.#checkBusSourceFeedbacks(message.bus)
 				break
 			case 'error':
