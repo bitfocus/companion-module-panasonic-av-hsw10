@@ -116,6 +116,25 @@ describe('SwitcherConnection', () => {
 		])
 	})
 
+	it('drops a message whose signal aborted before it was sent', async () => {
+		const { connection } = await connected()
+		await expect(
+			connection.send(Messages.CutTransitionSet, ['00'], AbortSignal.abort(new Error('user aborted'))),
+		).rejects.toThrow('user aborted')
+		await connection.send(Messages.CutTransitionSet, ['04'])
+		await vi.waitFor(() => expect(fake.messages('SCUT')).toEqual([['SCUT', '04']]))
+	})
+
+	it('drops a message with a signal when the connection closes', async () => {
+		const { connection } = await connected({ messageInterval: 200 })
+		const first = connection.send(Messages.CutTransitionSet, ['00'])
+		const queued = connection.send(Messages.CutTransitionSet, ['01'], new AbortController().signal)
+		await first
+		await vi.waitFor(() => expect(fake.messages('SCUT')).toHaveLength(1))
+		fake.dropConnections()
+		await expect(queued).rejects.toThrow('Connection to switcher closed')
+	})
+
 	it('drops everything still queued when the connection closes, without leaving it pending', async () => {
 		const { connection } = await connected({ messageInterval: 200 })
 		const first = connection.send(Messages.CutTransitionSet, ['00'])
